@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Паспорт заказа
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <h1>
+            Паспорт заказа
+        </h1>
+
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn">
+                Сохранить
+            </button>
+            <a href="{% url 'orders:order_list' %}" class="btn btn-secondary">
+                Назад
+            </a>
+        </form>
+    </div>
+</div>
+{% endblock %}

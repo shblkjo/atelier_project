@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Редактирование клиента{% else %}Новый клиент{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="max-width: 600px; margin: 0 auto;">
+        <div class="card">
+            <div class="card-header">
+                <h2>{% if form.instance.pk %}✏️ Редактирование клиента{% else %}➕ Новый клиент{% endif %}</h2>
+            </div>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div style="color: #e74c3c; font-size: 0.875rem; margin-top: 0.25rem;">
+                                {% for error in field.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-success">💾 Сохранить</button>
+                    <a href="{% url 'orders:client_list' %}" class="btn btn-secondary">❌ Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

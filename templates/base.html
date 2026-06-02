@@ -1,0 +1,56 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        {% block title %}
+            Ателье
+        {% endblock %}
+    </title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo">
+        ✂ АТЕЛЬЕ
+    </div>
+    <nav>
+        {% if user.is_authenticated %}
+            <a href="{% url 'orders:home' %}">Главная</a>
+            <a href="{% url 'orders:client_list' %}">Клиенты</a>
+            <a href="{% url 'orders:order_list' %}">Заказы</a>
+            <a href="{% url 'orders:service_list' %}">Услуги</a>
+            <a href="{% url 'users:profile' %}">Профиль</a>
+            <form method="post" action="{% url 'users:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">
+                    Выйти
+                </button>
+            </form>
+        {% else %}
+            <a href="{% url 'users:login' %}">
+                Войти
+            </a>
+        {% endif %}
+    </nav>
+</div>
+
+<div class="main-content">
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% block content %}
+    {% endblock %}
+</div>
+</body>
+</html>

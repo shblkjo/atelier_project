@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Клиенты{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2>Клиенты</h2>
+        <a href="{% url 'orders:client_create' %}" class="btn btn-success">+ Новый клиент</a>
+    </div>
+
+    <!-- Поиск -->
+    <div class="filters">
+        <form method="get" class="filter-form">
+            <div class="form-group" style="flex: 3;">
+                <input type="text" name="search" placeholder="Поиск по фамилии, имени или телефону" value="{{ request.GET.search|default:'' }}" style="width: 100%; padding: 0.5rem;">
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">🔍 Найти</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Таблица клиентов -->
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Фамилия</th>
+                    <th>Имя</th>
+                    <th>Отчество</th>
+                    <th>Телефон</th>
+                    <th>Email</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                    <tr>
+                        <td>{{ client.last_name }}</td>
+                        <td>{{ client.first_name }}</td>
+                        <td>{{ client.patronymic|default:"—" }}</td>
+                        <td>{{ client.phone }}</td>
+                        <td>{{ client.email }}</td>
+                        <td>
+                            <a href="{% url 'orders:client_orders_report' client.pk %}" class="btn btn-info btn-sm">📊 Отчет</a>
+                            <a href="{% url 'orders:client_update' client.pk %}" class="btn btn-warning btn-sm">✏️</a>
+                            <a href="{% url 'orders:client_delete' client.pk %}" class="btn btn-danger btn-sm">🗑️</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">Клиентов не найдено</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Пагинация -->
+    {% if is_paginated %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page=1">&laquo; Первая</a>
+                <a href="?page={{ page_obj.previous_page_number }}">Предыдущая</a>
+            {% endif %}
+            
+            <span class="active">{{ page_obj.number }}</span>
+            
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">Следующая</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}">Последняя &raquo;</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

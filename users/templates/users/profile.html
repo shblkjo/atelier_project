@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Профиль
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card" style="max-width: 700px; margin: 0 auto;">
+        <div class="card-header">
+            <h2>👤 Профиль пользователя</h2>
+        </div>
+        <div class="profile-info">
+            <p>
+                <strong>Логин:</strong>
+                {{ user.username }}
+            </p>
+            <p>
+                <strong>Имя:</strong>
+                {{ user.first_name }}
+            </p>
+            <p>
+                <strong>Фамилия:</strong>
+                {{ user.last_name }}
+            </p>
+            <p>
+                <strong>Email:</strong>
+                {{ user.email }}
+            </p>
+            {% if user.employee %}
+                <hr>
+                <p>
+                    <strong>Роль:</strong>
+                    {{ user.employee.get_role_display }}
+                </p>
+                <p>
+                    <strong>Телефон:</strong>
+                    {{ user.employee.phone }}
+                </p>
+                <p>
+                    <strong>Дата приема:</strong>
+                    {{ user.employee.hire_date|date:'d.m.Y' }}
+                </p>
+            {% endif %}
+        </div>
+        <div style="margin-top: 20px;">
+            <a href="{% url 'orders:home' %}"
+               class="btn btn-primary">
+                ← На главную
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

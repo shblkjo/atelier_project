@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Заказ №{{ order.number }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2>Заказ №{{ order.number }}</h2>
+        <div>
+            {% if user.employee.role == 'receiver' %}
+                <a href="{% url 'orders:order_update' order.pk %}" class="btn btn-warning">✏️ Редактировать</a>
+                <a href="{% url 'orders:order_delete' order.pk %}" class="btn btn-danger">🗑️ Удалить</a>
+
+            {% endif %}
+            {% if user.employee.role == 'cutter' %}
+                <a href="{% url 'orders:passport_update' order.pk %}" class="btn btn-primary">
+                    {% if passport %}📝 Редактировать паспорт{% else %}📋 Заполнить паспорт{% endif %}
+                </a>
+            {% endif %}
+            <a href="{% url 'orders:order_pdf' order.pk %}" class="btn btn-success">
+                📄 Бланк PDF
+            </a>
+            {% if passport %}
+                <a href="{% url 'orders:passport_pdf' order.pk %}" class="btn btn-info">
+                    📋 Паспорт PDF
+                </a>
+            {% endif %}
+            <a href="{% url 'orders:order_list' %}" class="btn btn-secondary">← Назад</a>
+        </div>
+    </div>
+
+    <!-- Информация о заказе -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📋 Информация о заказе</h3>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Номер заказа:</strong> {{ order.number }}</p>
+                <p><strong>Дата создания:</strong> {{ order.created_date|date:"d.m.Y H:i" }}</p>
+                <p><strong>Клиент:</strong> {{ order.client.last_name }} {{ order.client.first_name }} {{ order.client.patronymic }}</p>
+                <p><strong>Телефон:</strong> {{ order.client.phone }}</p>
+                <p><strong>Email:</strong> {{ order.client.email }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Вид изделия:</strong> {{ order.product_type }}</p>
+                <p><strong>Желаемая дата готовности:</strong> {{ order.desired_completion_date|date:"d.m.Y" }}</p>
+                <p><strong>Статус:</strong> <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span></p>
+                <p><strong>Приемщик:</strong> {{ order.receiver.get_full_name|default:order.receiver.username }}</p>
+                {% if passport and passport.cutter %}
+                    <p><strong>Закройщик:</strong> {{ passport.cutter.get_full_name|default:passport.cutter.username }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% if order.notes %}
+            <p><strong>📝 Примечание:</strong> {{ order.notes }}</p>
+        {% endif %}
+    </div>
+
+    <!-- Финансовая информация -->
+    <div class="card">
+        <div class="card-header">
+            <h3>💰 Расчет стоимости</h3>
+        </div>
+        <div class="row">
+            <div class="col-md-3">
+                <p><strong>Первоначальная:</strong><br> {{ order.initial_cost }} ₽</p>
+            </div>
+            <div class="col-md-3">
+                <p><strong>Материалы:</strong><br> {{ order.material_cost }} ₽</p>
+            </div>
+            <div class="col-md-3">
+                <p><strong>Работа:</strong><br> {{ order.work_cost }} ₽</p>
+            </div>
+            <div class="col-md-3">
+                <p><strong>Итоговая:</strong><br> <strong style="font-size: 1.2rem;">{{ order.total_cost }} ₽</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Услуги -->
+    <div class="card">
+        <div class="card-header">
+            <h3>✨ Дополнительные услуги</h3>
+        </div>
+        {% if user.employee.role == 'receiver' %}
+            <form method="post" action="{% url 'orders:add_service_to_order' order.pk %}" style="margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                {% csrf_token %}
+                <select name="service" style="flex: 2; padding: 0.5rem;">
+                    <option value="">Выберите услугу</option>
+                    {% for service in available_services %}
+                        <option value="{{ service.id }}">{{ service.name }} - {{ service.price }} ₽</option>
+                    {% endfor %}
+                </select>
+                <input type="number" name="quantity" value="1" min="1" style="flex: 1; padding: 0.5rem;">
+                <button type="submit" class="btn btn-success">➕ Добавить</button>
+            </form>
+        {% endif %}
+
+        {% if order_services %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Услуга</th>
+                            <th>Цена</th>
+                            <th>Количество</th>
+                            <th>Сумма</th>
+                            {% if user.employee.role == 'receiver' %}
+                                <th>Действия</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for os in order_services %}
+                            <tr>
+                                <td>{{ os.service.name }}</td>
+                                <td>{{ os.price_at_time }} ₽</td>
+                                <td>{{ os.quantity }}</td>
+                                <td>{{ os.total_price }} ₽</td>
+                                {% if user.employee.role == 'receiver' %}
+                                    <td>
+                                        <a href="{% url 'orders:remove_service_from_order' order.pk os.pk %}"
+                                           class="btn btn-danger btn-sm"
+                                           onclick="return confirm('Удалить услугу?')">🗑️</a>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>Дополнительные услуги не добавлены</p>
+        {% endif %}
+    </div>
+
+    <!-- Паспорт заказа -->
+    {% if passport %}
+        <div class="card">
+            <div class="card-header">
+                <h3>📄 Паспорт заказа</h3>
+                {% if user.employee.role == 'cutter' %}
+                    <a href="{% url 'orders:passport_update' order.pk %}" class="btn btn-primary btn-sm" style="float: right;">✏️ Редактировать</a>
+                {% endif %}
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>📏 Мерки клиента:</strong></p>
+                    <pre>{{ passport.measurements|default:"Не указаны" }}</pre>
+
+                    <p><strong>🧵 Ткань/материалы:</strong></p>
+                    <pre>{{ passport.fabric_materials|default:"Не указаны" }}</pre>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>📅 Даты примерок:</strong></p>
+                    {% if passport.fitting_dates %}
+                        <ul>
+                            {% for date in passport.fitting_dates %}
+                                <li>{{ date }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>Не указаны</p>
+                    {% endif %}
+
+                    <p><strong>⭐ Особенности:</strong></p>
+                    <pre>{{ passport.features|default:"Нет" }}</pre>
+
+                    <p><strong>📌 Заметки по этапам:</strong></p>
+                    <pre>{{ passport.stage_notes|default:"Нет" }}</pre>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Отчет по клиенту -->
+    <div class="card">
+        <div class="card-header">
+            <h3>📊 Отчеты по клиенту</h3>
+        </div>
+        <a href="{% url 'orders:client_orders_report' order.client.pk %}" class="btn btn-info">📋 Все заказы клиента</a>
+    </div>
+</div>
+{% endblock %}
