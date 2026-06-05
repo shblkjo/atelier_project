@@ -6,7 +6,9 @@
 <div class="container">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
         <h2>Клиенты</h2>
+        {% if user.employee.role == 'receiver' %}
         <a href="{% url 'orders:client_create' %}" class="btn btn-success">+ Новый клиент</a>
+        {% endif %}
     </div>
 
     <!-- Поиск -->
@@ -44,8 +46,12 @@
                         <td>{{ client.email }}</td>
                         <td>
                             <a href="{% url 'orders:client_orders_report' client.pk %}" class="btn btn-info btn-sm">📊 Отчет</a>
+                            {% if user.employee.role == 'receiver' %}
                             <a href="{% url 'orders:client_update' client.pk %}" class="btn btn-warning btn-sm">✏️</a>
+                            {% endif %}
+                            {% if user.employee.role == 'receiver' %}
                             <a href="{% url 'orders:client_delete' client.pk %}" class="btn btn-danger btn-sm">🗑️</a>
+                            {% endif %}
                         </td>
                     </tr>
                 {% empty %}

@@ -81,6 +81,13 @@ class ClientCreateView(LoginRequiredMixin, CreateView):
     template_name = 'orders/client_form.html'
     success_url = reverse_lazy('orders:client_list')
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.employee.role != 'receiver':
+            messages.error(request, 'Доступ запрещен')
+            return redirect('orders:home')
+
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
         messages.success(self.request, 'Клиент успешно создан')
         return super().form_valid(form)
@@ -91,6 +98,13 @@ class ClientUpdateView(LoginRequiredMixin, UpdateView):
     form_class = ClientForm
     template_name = 'orders/client_form.html'
     success_url = reverse_lazy('orders:client_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.employee.role != 'receiver':
+            messages.error(request, 'Доступ запрещен')
+            return redirect('orders:home')
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
         messages.success(self.request, 'Данные клиента обновлены')
         return super().form_valid(form)
@@ -517,6 +531,7 @@ def order_pdf(request, pk):
     elements.append(Paragraph(f'Дата готовности: {order.desired_completion_date}',styles['Normal']))
     elements.append(Spacer(1, 30))
     elements.append(Paragraph('Подпись заказчика __________________',styles['Normal']))
+    elements.append(Paragraph(f'Дата создания заказа: {order.created_date}',styles['Normal']))
 
     doc.build(elements)
 
@@ -537,7 +552,7 @@ def passport_pdf(request, pk):
 
     elements = []
     elements.append(Paragraph(f'ПАСПОРТ ЗАКАЗА №{order.number}',styles['Title']))
-    elements.append(Paragraph(f'Закройщик: {passport.cutter}',styles['Normal']))
+    elements.append(Paragraph(f'Закройщик: {passport.cutter.last_name} {passport.cutter.first_name}',styles['Normal']))
     elements.append(Paragraph(f'Мерки: {passport.measurements}',styles['Normal']))
     elements.append(Paragraph(f'Материалы: {passport.fabric_materials}',styles['Normal']))
     elements.append(Paragraph(f'Особенности: {passport.features}',styles['Normal']))
