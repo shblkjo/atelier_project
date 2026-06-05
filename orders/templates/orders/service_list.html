@@ -8,9 +8,11 @@
 <div class="container">
     <div class="page-header">
         <h1>Услуги</h1>
+        {% if user.employee.role == 'receiver' %}
         <a href="{% url 'orders:service_create' %}" class="btn">
             Добавить услугу
         </a>
+        {% endif %}
     </div>
 
     {% if services %}
@@ -19,7 +21,9 @@
                 <tr>
                     <th>Название</th>
                     <th>Цена</th>
+                    {% if user.employee.role == 'receiver' %}
                     <th>Действия</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -28,12 +32,16 @@
                         <td>{{ service.name }}</td>
                         <td>{{ service.price }} ₽</td>
                         <td>
+                            {% if user.employee.role == 'receiver' %}
                             <a href="{% url 'orders:service_update' service.pk %}" class="btn btn-small">
                                 Изменить
                             </a>
+                            {% endif %}
+                            {% if user.employee.role == 'receiver' %}
                             <a href="{% url 'orders:service_delete' service.pk %}" class="btn btn-danger btn-small">
                                 Удалить
                             </a>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}

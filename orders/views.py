@@ -144,7 +144,7 @@ class OrderListView(LoginRequiredMixin, ListView):
 
         search = self.request.GET.get('search')
         if search:
-            # --- Проверка #2: Поиск без учета регистра ---
+            #  Проверка #2: Поиск без учета регистра
             queryset = queryset.filter(
                 Q(number__icontains=search) |
                 Q(client__last_name__icontains=search)
@@ -212,7 +212,6 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
         try:
             context['passport'] = self.object.passport
         except OrderPassport.DoesNotExist:
@@ -222,9 +221,7 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
         context['available_services'] = Service.objects.exclude(
             id__in=added_services
         )
-
         return context
-
 
 class OrderUpdateView(LoginRequiredMixin, UpdateView):
     model = Order
@@ -317,7 +314,6 @@ class OrderPassportUpdateView(LoginRequiredMixin, UpdateView):
     def get_success_url(self):
         return reverse_lazy('orders:order_detail', kwargs={'pk': self.object.order.pk})
 
-
 class ServiceListView(LoginRequiredMixin, ListView):
     model = Service
     template_name = 'orders/service_list.html'
@@ -336,13 +332,11 @@ class ServiceCreateView(LoginRequiredMixin, CreateView):
     template_name = 'orders/service_form.html'
     success_url = reverse_lazy('orders:service_list')
 
-
 class ServiceUpdateView(LoginRequiredMixin, UpdateView):
     model = Service
     fields = ['name', 'price']
     template_name = 'orders/service_form.html'
     success_url = reverse_lazy('orders:service_list')
-
 
 class ServiceDeleteView(LoginRequiredMixin, DeleteView):
     model = Service
@@ -393,36 +387,44 @@ def export_orders_excel(request):
     return response
 
 def add_service_to_order(request, order_pk):
+    if request.user.employee.role != 'receiver':
+        messages.error(request, 'Доступ запрещен')
+        return redirect('orders:home')
     order = get_object_or_404(Order, pk=order_pk)
     if request.method == 'POST':
         form = OrderServiceForm(request.POST)
         if form.is_valid():
             order_service = form.save(commit=False)
             order_service.order = order
-            order_service.price_at_time = order_service.service.price
+            order_service.price_at_time = (
+                order_service.service.price
+            )
             order_service.save()
-
-            # Пересчет общей стоимости
-            services_total = sum(s.price_at_time * s.quantity for s in order.order_services.all())
-            order.total_cost = order.initial_cost + order.material_cost + order.work_cost + services_total
+            order.calculate_total()
             order.save()
+            messages.success(
+                request,
+                'Услуга добавлена к заказу'
+            )
 
-            messages.success(request, 'Услуга добавлена к заказу')
-    return redirect('orders:order_detail', pk=order_pk)
+    return redirect('orders:order_detail',pk=order_pk)
 
 
 def remove_service_from_order(request, order_pk, service_pk):
-    order_service = get_object_or_404(OrderService, id=service_pk, order_id=order_pk)
+    if request.user.employee.role != 'receiver':
+        messages.error(request, 'Доступ запрещен')
+        return redirect('orders:home')
+    order_service = get_object_or_404(
+        OrderService,
+        id=service_pk,
+        order_id=order_pk
+    )
     order = order_service.order
     order_service.delete()
-
-    # Пересчет общей стоимости
-    services_total = sum(s.price_at_time * s.quantity for s in order.order_services.all())
-    order.total_cost = order.initial_cost + order.material_cost + order.work_cost + services_total
+    order.calculate_total()
     order.save()
-
-    messages.success(request, 'Услуга удалена из заказа')
-    return redirect('orders:order_detail', pk=order_pk)
+    messages.success(request,'Услуга удалена из заказа')
+    return redirect('orders:order_detail',pk=order_pk)
 
 def client_orders_report(request, client_id):
 
@@ -467,11 +469,9 @@ def client_orders_report(request, client_id):
     )
 
     workbook.save(response)
-
     return response
 
 def status_report(request):
-
     workbook = Workbook()
 
     sheet = workbook.active
@@ -504,7 +504,6 @@ def status_report(request):
     )
 
     workbook.save(response)
-
     return response
 
 def order_pdf(request, pk):
