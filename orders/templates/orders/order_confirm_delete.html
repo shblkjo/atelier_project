@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Удаление заказа
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <h2>Удаление заказа</h2>
+        <p>
+            Вы действительно хотите удалить заказ
+            <strong>№{{ object.number }}</strong>?
+        </p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">
+                Удалить
+            </button>
+            <a href="{% url 'orders:order_list' %}" class="btn btn-secondary">
+                Отмена
+            </a>
+        </form>
+    </div>
+</div>
+{% endblock %}
